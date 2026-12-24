@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use DEMOGORQEN or its benchmark, please cite Adapting Quantum Codes to New Errors by Ning Bao, Christian Ferko and Jacob March and identify the software version you used."
+title: "DEMOGORQEN: Adapting Quantum Codes to New Errors"
+type: software
+authors:
+  - family-names: Bao
+    given-names: Ning
+  - family-names: Ferko
+    given-names: Christian
+  - family-names: March
+    given-names: Jacob
+version: "1.0.1"
+repository-code: "https://github.com/cferko/DEMOGORQEN-paper"
+license: MIT
+keywords:
+  - quantum error correction
+  - Knill-Laflamme conditions
+  - quantum codes

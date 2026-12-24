@@ -1,0 +1,4 @@
+* text=auto eol=lf
+benchmark/results/**/*.jsonl -text linguist-generated
+benchmark/vendor/** -text linguist-vendored
+src/qec_growth/data/router_model.json -text

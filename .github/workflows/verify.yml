@@ -1,0 +1,96 @@
+name: Verify solver and paper results
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+
+jobs:
+  records:
+    name: Paper records and Table 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Verify archived files and problem coverage
+        run: |
+          sha256sum --check --quiet benchmark/SHA256SUMS
+          python benchmark/check_records.py
+          python -m unittest discover -s tests/records -v
+      - name: Reproduce the paper summaries
+        run: |
+          python benchmark/make_table.py
+          python benchmark/make_table.py --latex
+          python benchmark/summarize_seedavg.py
+
+  solver:
+    name: Solver and benchmark (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install the package with the paper's numerical dependencies
+        run: python -m pip install . numpy==2.2.6 scipy==1.15.3
+      - name: Test the installed solver and model
+        run: python -m unittest discover -s tests/solver -v
+      - name: Run the five-qubit example
+        run: python examples/adapt.py --seconds 15
+      - name: Check small and compact inputs
+        run: python benchmark/check_slate.py --only slate:E8,slate:A32
+      - name: Run one timed adaptation and check its record
+        run: |
+          python benchmark/compare_varqec.py --arm ours --workers 1 --only slate:H01 --seconds 60 --out runs/ci.jsonl
+          python -c "import json, pathlib; r=json.loads(pathlib.Path('runs/ci.jsonl').read_text()); assert r['id']=='slate:H01' and r['success'] and r['kl_max'] <= 1e-8 and r['isometry'] <= 1e-8, r"
+
+  comparators:
+    name: Comparison methods on one problem
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install the CPU build of PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+      - name: Install the benchmark environment
+        run: python -m pip install . -r benchmark/requirements.txt
+      - name: Exercise all three comparison methods
+        run: |
+          for arm in unitary_warm varqec sat_cold; do
+            python benchmark/compare_varqec.py --arm "$arm" --workers 1 --only slate:E8 --seconds 10 --out "runs/$arm.jsonl"
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for arm in ("unitary_warm", "varqec", "sat_cold"):
+              r = json.loads(Path(f"runs/{arm}.jsonl").read_text())
+              assert r["arm"] == arm and r["id"] == "slate:E8", r
+              assert r["status"] in {"success", "no_verified_code", "proved_unsat", "timeout"}, r
+          PY

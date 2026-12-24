@@ -1,0 +1,9 @@
+# Paper environment for all four methods, Linux x86-64 with Python 3.12.
+# Install the project itself with pip install . from the repository root.
+# Input checks and DEMOGORQEN use only the project's numerical dependencies.
+numpy==2.2.6
+scipy==1.15.3
+numqi==0.6.0
+torch==2.15.0
+stim==1.15.0
+python-sat==1.9.dev25

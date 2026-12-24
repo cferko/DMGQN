@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "demogorqen"
+dynamic = ["version"]
+description = "Adapt quantum error-correcting codes to additional physical errors"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Ning Bao" },
+    { name = "Christian Ferko" },
+    { name = "Jacob March" },
+]
+dependencies = [
+    "numpy>=2.2.6",
+    "scipy>=1.15.3",
+]
+
+[project.urls]
+Repository = "https://github.com/cferko/DEMOGORQEN-paper"
+Issues = "https://github.com/cferko/DEMOGORQEN-paper/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "qec_growth._version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["demogorqen", "qec_growth", "qec_growth.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+qec_growth = ["data/router_model.json"]
